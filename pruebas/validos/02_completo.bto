@@ -1,0 +1,43 @@
+// Simulacion orientada a datos
+arena Mundo;
+layout Jugador {
+    int salud;
+    float x;
+    float y;
+    bool activo;
+}
+layout Inventario {
+    int monedas;
+    int objetos[10];
+}
+attach Inventario to Jugador;
+pool Jugadores: Jugador[100] -> Mundo;
+impl Movimiento for Jugador {
+    func mover(Jugador jugador, float dx, float dy) void {
+        jugador.x = jugador.x + dx;
+        jugador.y = jugador.y + dy;
+    }
+    func recibirDanio(Jugador jugador, int cantidad) void {
+        jugador.salud = jugador.salud - cantidad;
+        if (jugador.salud <= 0) {
+            jugador.salud = 0;
+            jugador.activo = false;
+        }
+    }
+    func estaVivo(Jugador jugador) bool {
+        return jugador.salud > 0 && jugador.activo;
+    }
+}
+Jugador personaje;
+personaje.salud = 100;
+personaje.x = 0.0;
+personaje.y = 0.0;
+personaje.activo = true;
+personaje -> Jugadores;
+for Jugador jugador in Jugadores {
+    if (estaVivo(jugador)) {
+        mover(jugador, 1.0, 0.5);
+        recibirDanio(jugador, 10);
+    }
+}
+flush Mundo;

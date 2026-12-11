@@ -1,0 +1,5 @@
+arena @Mundo;
+arena ;
+int x = ;
+int y = 10$;
+flush Mundo;

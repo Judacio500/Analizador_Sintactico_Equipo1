@@ -1,0 +1,12 @@
+int x = 2 + 3 * 4;
+int y = (2 + 3) * 4;
+int z = -x / +2 % 3;
+bool b = !(x <= y) && x >= z || x != 0;
+b = x < y && x > z && x == 10;
+float m = 0.25;
+int matriz[2][3];
+matriz[1][2] = f(x, g(2));
+x = obtener().campo[0];
+10 -> Mundo;
+(x + y) -> Mundo;
+f(x) -> Mundo;

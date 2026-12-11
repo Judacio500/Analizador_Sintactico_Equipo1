@@ -1,0 +1,6 @@
+arena Mundo;
+arena ;
+int x = ;
+int y = 10;
+arena Otra
+flush Mundo;

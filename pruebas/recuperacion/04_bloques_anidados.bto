@@ -1,0 +1,17 @@
+layout Jugador {
+    int ;
+    float velocidad;
+    bool activo = true;
+}
+impl Movimiento for Jugador {
+    func actualizar(Jugador j) void {
+        if (true) {
+            j.velocidad = ;
+            j.velocidad = 2.0;
+        }
+        int contador = ;
+        return;
+    }
+    func otra() void { return; }
+}
+arena Final;

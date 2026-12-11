@@ -1,0 +1,4 @@
+arena @Mundo;
+int x = 1$;
+string s = "hola\q";
+flush Mundo;

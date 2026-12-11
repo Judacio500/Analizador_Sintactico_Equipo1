@@ -1,0 +1,5 @@
+/* comentario
+multilinea con ** / */
+arena Render; // fin de linea
+string texto = "texto // /* \n \t \r \" \\";
+// sin salto de linea final

@@ -1,0 +1,27 @@
+# Archivos generados por JavaCC
+/src/generado/
+
+# Clases compiladas
+/build/
+*.class
+
+# Resultados de pruebas automatizadas
+/resultados_pruebas/
+
+# Arboles sintacticos generados
+/arbol.txt
+/arena.txt
+/completo.txt
+/arbol_*.txt
+*.arbol.txt
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# Archivos temporales
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

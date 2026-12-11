@@ -1,0 +1,6 @@
+switch (x) {
+    default: x = 1;
+    default: x = 2;
+    case 2: x = 3;
+}
+arena Final;

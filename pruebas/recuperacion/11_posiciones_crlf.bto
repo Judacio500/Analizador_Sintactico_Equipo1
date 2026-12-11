@@ -1,0 +1,4 @@
+arena Mundo;
+	arena @Otra;
+	int x = ;
+flush Mundo;

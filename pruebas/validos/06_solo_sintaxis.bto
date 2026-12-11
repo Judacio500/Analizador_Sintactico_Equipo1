@@ -1,0 +1,9 @@
+// Deliberadamente no se comprueba semantica
+arena Mundo;
+arena Mundo;
+TipoNoDeclarado objeto;
+int x = "texto";
+flush Inexistente;
+funcionNoDeclarada(1, 2);
+pool Vacio: Fantasma[0] -> ArenaInexistente;
+impl A for B { func f() int { return; } }

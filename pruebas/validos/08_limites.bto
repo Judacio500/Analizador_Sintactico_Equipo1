@@ -1,0 +1,6 @@
+layout Vacio {}
+impl Vacio for Nada {}
+{}
+int arena2;
+int _a1;
+switch (x) {}

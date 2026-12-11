@@ -1,0 +1,1 @@
+impl I for L { func f() void { for L a in p[0].datos { do { switch (a.x) { case true: { return; } case "x": return; default: return; } } while (false); } } }

@@ -1,0 +1,1 @@
+impl I for L { func f() void { arena X; } }

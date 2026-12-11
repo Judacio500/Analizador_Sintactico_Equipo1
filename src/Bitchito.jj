@@ -1,0 +1,1095 @@
+options
+{
+    STATIC = false;
+    UNICODE_INPUT = true;
+}
+
+PARSER_BEGIN(Bitchito)
+
+public class Bitchito
+{
+    private Diagnosticos diagnosticos = new Diagnosticos();
+
+    public void usarDiagnosticos(Diagnosticos registro)
+    {
+        diagnosticos = registro;
+    }
+
+    public static void main(String args[])
+    {
+        Main.main(args);
+    }
+}
+
+PARSER_END(Bitchito)
+
+SKIP :
+{
+    " " | "\t" | "\n" | "\r"
+  | < "//" (~["\n", "\r"])* >
+}
+
+MORE :
+{
+    "/*" : COMENTARIO
+}
+
+<COMENTARIO> SKIP :
+{
+    "*/" : DEFAULT
+}
+
+<COMENTARIO> MORE :
+{
+    < ~[] >
+}
+
+TOKEN :
+{
+    < ARENA: "arena" >
+  | < POOL: "pool" >
+  | < FLUSH: "flush" >
+  | < LAYOUT: "layout" >
+  | < IMPL: "impl" >
+  | < ATTACH: "attach" >
+  | < TO: "to" >
+  | < IF: "if" >
+  | < ELSE: "else" >
+  | < WHILE: "while" >
+  | < DO: "do" >
+  | < FOR: "for" >
+  | < SWITCH: "switch" >
+  | < CASE: "case" >
+  | < DEF: "default" >
+  | < RETURN: "return" >
+  | < INT: "int" >
+  | < FLOAT: "float" >
+  | < BOOL: "bool" >
+  | < STRING: "string" >
+  | < VOID: "void" >
+  | < TRUE: "true" >
+  | < FALSE: "false" >
+  | < FUNC: "func" >
+  | < IN: "in" >
+  | < LINK: "->" >
+  | < ASSIGN: "=" >
+  | < PLUS: "+" >
+  | < MINUS: "-" >
+  | < MULT: "*" >
+  | < DIV: "/" >
+  | < MOD: "%" >
+  | < EQ: "==" >
+  | < NE: "!=" >
+  | < LE: "<=" >
+  | < GE: ">=" >
+  | < LT: "<" >
+  | < GT: ">" >
+  | < AND: "&&" >
+  | < OR: "||" >
+  | < NOT: "!" >
+  | < LPAREN: "(" >
+  | < RPAREN: ")" >
+  | < LBRACE: "{" >
+  | < RBRACE: "}" >
+  | < LBRACKET: "[" >
+  | < RBRACKET: "]" >
+  | < COMMA: "," >
+  | < SEMICOLON: ";" >
+  | < COLON: ":" >
+  | < DOT: "." >
+  | < NUMERO: (["0"-"9"])+ >
+  | < FLOTANTE: (["0"-"9"])+ "." (["0"-"9"])+ >
+  | < CADENA: "\"" (~["\"", "\\", "\n", "\r"] | "\\" ["n", "t", "r", "\"", "\\"])* "\"" >
+  | < IDENTIFICADOR: ["a"-"z", "A"-"Z", "_"] (["a"-"z", "A"-"Z", "0"-"9", "_"])* >
+}
+
+Nodo Programa() :
+{
+    Nodo n = new Nodo("Programa");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        { Recuperacion.secuencia(this, n, Recuperacion.SUPERIOR, diagnosticos); }
+        t = <EOF> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo DeclaracionSuperior() :
+{
+    Nodo n = new Nodo("DeclaracionSuperior");
+    Nodo h;
+}
+{
+    (
+        h = DeclararArena() { n.agregar(h); }
+      |
+        h = DeclararPool() { n.agregar(h); }
+      |
+        h = DeclararLayout() { n.agregar(h); }
+      |
+        h = DeclararAttach() { n.agregar(h); }
+      |
+        h = DeclararImpl() { n.agregar(h); }
+      |
+        h = SentenciaGlobal() { n.agregar(h); }
+    )
+    { return n; }
+}
+
+Nodo DeclararArena() :
+{
+    Nodo n = new Nodo("DeclararArena");
+    Token t;
+}
+{
+    (
+        t = <ARENA> { n.agregar(t); }
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        t = <SEMICOLON> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo DeclararPool() :
+{
+    Nodo n = new Nodo("DeclararPool");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <POOL> { n.agregar(t); }
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        t = <COLON> { n.agregar(t); }
+        h = Tipo() { n.agregar(h); }
+        t = <LBRACKET> { n.agregar(t); }
+        t = <NUMERO> { n.agregar(t); }
+        t = <RBRACKET> { n.agregar(t); }
+        t = <LINK> { n.agregar(t); }
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        t = <SEMICOLON> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo DeclararLayout() :
+{
+    Nodo n = new Nodo("DeclararLayout");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <LAYOUT> { n.agregar(t); }
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        t = <LBRACE> { n.agregar(t); }
+        { Recuperacion.secuencia(this, n, Recuperacion.CAMPO, diagnosticos); }
+        t = <RBRACE> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo Campo() :
+{
+    Nodo n = new Nodo("Campo");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        h = Tipo() { n.agregar(h); }
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        (
+            h = Dimension() { n.agregar(h); }
+        )*
+        t = <SEMICOLON> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo Dimension() :
+{
+    Nodo n = new Nodo("Dimension");
+    Token t;
+}
+{
+    (
+        t = <LBRACKET> { n.agregar(t); }
+        t = <NUMERO> { n.agregar(t); }
+        t = <RBRACKET> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo DeclararAttach() :
+{
+    Nodo n = new Nodo("DeclararAttach");
+    Token t;
+}
+{
+    (
+        t = <ATTACH> { n.agregar(t); }
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        t = <TO> { n.agregar(t); }
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        t = <SEMICOLON> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo DeclararImpl() :
+{
+    Nodo n = new Nodo("DeclararImpl");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <IMPL> { n.agregar(t); }
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        t = <FOR> { n.agregar(t); }
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        t = <LBRACE> { n.agregar(t); }
+        { Recuperacion.secuencia(this, n, Recuperacion.FUNCION, diagnosticos); }
+        t = <RBRACE> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo Funcion() :
+{
+    Nodo n = new Nodo("Funcion");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <FUNC> { n.agregar(t); }
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        t = <LPAREN> { n.agregar(t); }
+        (
+            h = Parametro() { n.agregar(h); }
+            (
+                t = <COMMA> { n.agregar(t); }
+                h = Parametro() { n.agregar(h); }
+            )*
+        )?
+        t = <RPAREN> { n.agregar(t); }
+        h = TipoRetorno() { n.agregar(h); }
+        h = BloqueFuncion() { n.agregar(h); }
+    )
+    { return n; }
+}
+
+Nodo Parametro() :
+{
+    Nodo n = new Nodo("Parametro");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        h = Tipo() { n.agregar(h); }
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        (
+            h = Dimension() { n.agregar(h); }
+        )*
+    )
+    { return n; }
+}
+
+Nodo TipoRetorno() :
+{
+    Nodo n = new Nodo("TipoRetorno");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        h = Tipo() { n.agregar(h); }
+      |
+        t = <VOID> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo Tipo() :
+{
+    Nodo n = new Nodo("Tipo");
+    Token t;
+}
+{
+    (
+        t = <INT> { n.agregar(t); }
+      |
+        t = <FLOAT> { n.agregar(t); }
+      |
+        t = <BOOL> { n.agregar(t); }
+      |
+        t = <STRING> { n.agregar(t); }
+      |
+        t = <IDENTIFICADOR> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo DeclararVariable() :
+{
+    Nodo n = new Nodo("DeclararVariable");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        h = Tipo() { n.agregar(h); }
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        (
+            h = Dimension() { n.agregar(h); }
+        )*
+        (
+            t = <ASSIGN> { n.agregar(t); }
+            h = Expresion() { n.agregar(h); }
+        )?
+        t = <SEMICOLON> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo LiberarMemoria() :
+{
+    Nodo n = new Nodo("LiberarMemoria");
+    Token t;
+}
+{
+    (
+        t = <FLUSH> { n.agregar(t); }
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        t = <SEMICOLON> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo Asignacion() :
+{
+    Nodo n = new Nodo("Asignacion");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        h = Referencia() { n.agregar(h); }
+        t = <ASSIGN> { n.agregar(t); }
+        h = Expresion() { n.agregar(h); }
+        t = <SEMICOLON> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo Referencia() :
+{
+    Nodo n = new Nodo("Referencia");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        (
+            h = Acceso() { n.agregar(h); }
+        )*
+    )
+    { return n; }
+}
+
+Nodo Acceso() :
+{
+    Nodo n = new Nodo("Acceso");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <DOT> { n.agregar(t); }
+        t = <IDENTIFICADOR> { n.agregar(t); }
+      |
+        t = <LBRACKET> { n.agregar(t); }
+        h = Expresion() { n.agregar(h); }
+        t = <RBRACKET> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo Llamada() :
+{
+    Nodo n = new Nodo("Llamada");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        h = Argumentos() { n.agregar(h); }
+    )
+    { return n; }
+}
+
+Nodo Argumentos() :
+{
+    Nodo n = new Nodo("Argumentos");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <LPAREN> { n.agregar(t); }
+        (
+            h = Expresion() { n.agregar(h); }
+            (
+                t = <COMMA> { n.agregar(t); }
+                h = Expresion() { n.agregar(h); }
+            )*
+        )?
+        t = <RPAREN> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo LlamadaSentencia() :
+{
+    Nodo n = new Nodo("LlamadaSentencia");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        h = Llamada() { n.agregar(h); }
+        t = <SEMICOLON> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo Envio() :
+{
+    Nodo n = new Nodo("Envio");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        h = Expresion() { n.agregar(h); }
+        t = <LINK> { n.agregar(t); }
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        t = <SEMICOLON> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo Retorno() :
+{
+    Nodo n = new Nodo("Retorno");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <RETURN> { n.agregar(t); }
+        (
+            h = Expresion() { n.agregar(h); }
+        )?
+        t = <SEMICOLON> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo SentenciaGlobal() :
+{
+    Nodo n = new Nodo("SentenciaGlobal");
+    Nodo h;
+}
+{
+    (
+        h = BloqueGlobal() { n.agregar(h); }
+      |
+        h = SiGlobal() { n.agregar(h); }
+      |
+        h = MientrasGlobal() { n.agregar(h); }
+      |
+        h = HacerMientrasGlobal() { n.agregar(h); }
+      |
+        h = ParaGlobal() { n.agregar(h); }
+      |
+        h = SeleccionGlobal() { n.agregar(h); }
+      |
+        h = LiberarMemoria() { n.agregar(h); }
+      |
+        LOOKAHEAD(2)
+        h = DeclararVariable() { n.agregar(h); }
+      |
+        LOOKAHEAD(Referencia() <ASSIGN>)
+        h = Asignacion() { n.agregar(h); }
+      |
+        LOOKAHEAD(Llamada() <SEMICOLON>)
+        h = LlamadaSentencia() { n.agregar(h); }
+      |
+        h = Envio() { n.agregar(h); }
+    )
+    { return n; }
+}
+
+Nodo BloqueGlobal() :
+{
+    Nodo n = new Nodo("BloqueGlobal");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <LBRACE> { n.agregar(t); }
+        { Recuperacion.secuencia(this, n, Recuperacion.GLOBAL, diagnosticos); }
+        t = <RBRACE> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo SiGlobal() :
+{
+    Nodo n = new Nodo("SiGlobal");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <IF> { n.agregar(t); }
+        t = <LPAREN> { n.agregar(t); }
+        h = Expresion() { n.agregar(h); }
+        t = <RPAREN> { n.agregar(t); }
+        h = BloqueGlobal() { n.agregar(h); }
+        (
+            t = <ELSE> { n.agregar(t); }
+            (
+                h = SiGlobal() { n.agregar(h); }
+                |
+                h = BloqueGlobal() { n.agregar(h); }
+            )
+        )?
+    )
+    { return n; }
+}
+
+Nodo MientrasGlobal() :
+{
+    Nodo n = new Nodo("MientrasGlobal");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <WHILE> { n.agregar(t); }
+        t = <LPAREN> { n.agregar(t); }
+        h = Expresion() { n.agregar(h); }
+        t = <RPAREN> { n.agregar(t); }
+        h = BloqueGlobal() { n.agregar(h); }
+    )
+    { return n; }
+}
+
+Nodo HacerMientrasGlobal() :
+{
+    Nodo n = new Nodo("HacerMientrasGlobal");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <DO> { n.agregar(t); }
+        h = BloqueGlobal() { n.agregar(h); }
+        t = <WHILE> { n.agregar(t); }
+        t = <LPAREN> { n.agregar(t); }
+        h = Expresion() { n.agregar(h); }
+        t = <RPAREN> { n.agregar(t); }
+        t = <SEMICOLON> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo ParaGlobal() :
+{
+    Nodo n = new Nodo("ParaGlobal");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <FOR> { n.agregar(t); }
+        h = Tipo() { n.agregar(h); }
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        t = <IN> { n.agregar(t); }
+        h = Referencia() { n.agregar(h); }
+        h = BloqueGlobal() { n.agregar(h); }
+    )
+    { return n; }
+}
+
+Nodo SeleccionGlobal() :
+{
+    Nodo n = new Nodo("SeleccionGlobal");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <SWITCH> { n.agregar(t); }
+        t = <LPAREN> { n.agregar(t); }
+        h = Expresion() { n.agregar(h); }
+        t = <RPAREN> { n.agregar(t); }
+        t = <LBRACE> { n.agregar(t); }
+        { Recuperacion.casos(this, n, false, diagnosticos); }
+        t = <RBRACE> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo CasoGlobal() :
+{
+    Nodo n = new Nodo("CasoGlobal");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <CASE> { n.agregar(t); }
+        h = ValorCaso() { n.agregar(h); }
+        t = <COLON> { n.agregar(t); }
+        { Recuperacion.secuencia(this, n, Recuperacion.CASO_GLOBAL, diagnosticos); }
+    )
+    { return n; }
+}
+
+Nodo DefectoGlobal() :
+{
+    Nodo n = new Nodo("DefectoGlobal");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <DEF> { n.agregar(t); }
+        t = <COLON> { n.agregar(t); }
+        { Recuperacion.secuencia(this, n, Recuperacion.CASO_GLOBAL, diagnosticos); }
+    )
+    { return n; }
+}
+
+Nodo SentenciaFuncion() :
+{
+    Nodo n = new Nodo("SentenciaFuncion");
+    Nodo h;
+}
+{
+    (
+        h = BloqueFuncion() { n.agregar(h); }
+      |
+        h = SiFuncion() { n.agregar(h); }
+      |
+        h = MientrasFuncion() { n.agregar(h); }
+      |
+        h = HacerMientrasFuncion() { n.agregar(h); }
+      |
+        h = ParaFuncion() { n.agregar(h); }
+      |
+        h = SeleccionFuncion() { n.agregar(h); }
+      |
+        h = LiberarMemoria() { n.agregar(h); }
+      |
+        h = Retorno() { n.agregar(h); }
+      |
+        LOOKAHEAD(2)
+        h = DeclararVariable() { n.agregar(h); }
+      |
+        LOOKAHEAD(Referencia() <ASSIGN>)
+        h = Asignacion() { n.agregar(h); }
+      |
+        LOOKAHEAD(Llamada() <SEMICOLON>)
+        h = LlamadaSentencia() { n.agregar(h); }
+      |
+        h = Envio() { n.agregar(h); }
+    )
+    { return n; }
+}
+
+Nodo BloqueFuncion() :
+{
+    Nodo n = new Nodo("BloqueFuncion");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <LBRACE> { n.agregar(t); }
+        { Recuperacion.secuencia(this, n, Recuperacion.LOCAL, diagnosticos); }
+        t = <RBRACE> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo SiFuncion() :
+{
+    Nodo n = new Nodo("SiFuncion");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <IF> { n.agregar(t); }
+        t = <LPAREN> { n.agregar(t); }
+        h = Expresion() { n.agregar(h); }
+        t = <RPAREN> { n.agregar(t); }
+        h = BloqueFuncion() { n.agregar(h); }
+        (
+            t = <ELSE> { n.agregar(t); }
+            (
+                h = SiFuncion() { n.agregar(h); }
+                |
+                h = BloqueFuncion() { n.agregar(h); }
+            )
+        )?
+    )
+    { return n; }
+}
+
+Nodo MientrasFuncion() :
+{
+    Nodo n = new Nodo("MientrasFuncion");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <WHILE> { n.agregar(t); }
+        t = <LPAREN> { n.agregar(t); }
+        h = Expresion() { n.agregar(h); }
+        t = <RPAREN> { n.agregar(t); }
+        h = BloqueFuncion() { n.agregar(h); }
+    )
+    { return n; }
+}
+
+Nodo HacerMientrasFuncion() :
+{
+    Nodo n = new Nodo("HacerMientrasFuncion");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <DO> { n.agregar(t); }
+        h = BloqueFuncion() { n.agregar(h); }
+        t = <WHILE> { n.agregar(t); }
+        t = <LPAREN> { n.agregar(t); }
+        h = Expresion() { n.agregar(h); }
+        t = <RPAREN> { n.agregar(t); }
+        t = <SEMICOLON> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo ParaFuncion() :
+{
+    Nodo n = new Nodo("ParaFuncion");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <FOR> { n.agregar(t); }
+        h = Tipo() { n.agregar(h); }
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        t = <IN> { n.agregar(t); }
+        h = Referencia() { n.agregar(h); }
+        h = BloqueFuncion() { n.agregar(h); }
+    )
+    { return n; }
+}
+
+Nodo SeleccionFuncion() :
+{
+    Nodo n = new Nodo("SeleccionFuncion");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <SWITCH> { n.agregar(t); }
+        t = <LPAREN> { n.agregar(t); }
+        h = Expresion() { n.agregar(h); }
+        t = <RPAREN> { n.agregar(t); }
+        t = <LBRACE> { n.agregar(t); }
+        { Recuperacion.casos(this, n, true, diagnosticos); }
+        t = <RBRACE> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo CasoFuncion() :
+{
+    Nodo n = new Nodo("CasoFuncion");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <CASE> { n.agregar(t); }
+        h = ValorCaso() { n.agregar(h); }
+        t = <COLON> { n.agregar(t); }
+        { Recuperacion.secuencia(this, n, Recuperacion.CASO_LOCAL, diagnosticos); }
+    )
+    { return n; }
+}
+
+Nodo DefectoFuncion() :
+{
+    Nodo n = new Nodo("DefectoFuncion");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        t = <DEF> { n.agregar(t); }
+        t = <COLON> { n.agregar(t); }
+        { Recuperacion.secuencia(this, n, Recuperacion.CASO_LOCAL, diagnosticos); }
+    )
+    { return n; }
+}
+
+Nodo ValorCaso() :
+{
+    Nodo n = new Nodo("ValorCaso");
+    Token t;
+}
+{
+    (
+        (
+            t = <PLUS> { n.agregar(t); }
+            |
+            t = <MINUS> { n.agregar(t); }
+        )?
+        (
+            t = <NUMERO> { n.agregar(t); }
+            |
+            t = <FLOTANTE> { n.agregar(t); }
+        )
+      |
+        t = <CADENA> { n.agregar(t); }
+      |
+        t = <TRUE> { n.agregar(t); }
+      |
+        t = <FALSE> { n.agregar(t); }
+    )
+    { return n; }
+}
+
+Nodo Expresion() :
+{
+    Nodo n = new Nodo("Expresion");
+    Nodo h;
+}
+{
+    (
+        h = Disyuncion() { n.agregar(h); }
+    )
+    { return n; }
+}
+
+Nodo Disyuncion() :
+{
+    Nodo n = new Nodo("Disyuncion");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        h = Conjuncion() { n.agregar(h); }
+        (
+            t = <OR> { n.agregar(t); }
+            h = Conjuncion() { n.agregar(h); }
+        )*
+    )
+    { return n; }
+}
+
+Nodo Conjuncion() :
+{
+    Nodo n = new Nodo("Conjuncion");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        h = Igualdad() { n.agregar(h); }
+        (
+            t = <AND> { n.agregar(t); }
+            h = Igualdad() { n.agregar(h); }
+        )*
+    )
+    { return n; }
+}
+
+Nodo Igualdad() :
+{
+    Nodo n = new Nodo("Igualdad");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        h = Relacional() { n.agregar(h); }
+        (
+            (
+                t = <EQ> { n.agregar(t); }
+                |
+                t = <NE> { n.agregar(t); }
+            )
+            h = Relacional() { n.agregar(h); }
+        )*
+    )
+    { return n; }
+}
+
+Nodo Relacional() :
+{
+    Nodo n = new Nodo("Relacional");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        h = Aditiva() { n.agregar(h); }
+        (
+            (
+                t = <LT> { n.agregar(t); }
+                |
+                t = <LE> { n.agregar(t); }
+                |
+                t = <GT> { n.agregar(t); }
+                |
+                t = <GE> { n.agregar(t); }
+            )
+            h = Aditiva() { n.agregar(h); }
+        )*
+    )
+    { return n; }
+}
+
+Nodo Aditiva() :
+{
+    Nodo n = new Nodo("Aditiva");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        h = Multiplicativa() { n.agregar(h); }
+        (
+            (
+                t = <PLUS> { n.agregar(t); }
+                |
+                t = <MINUS> { n.agregar(t); }
+            )
+            h = Multiplicativa() { n.agregar(h); }
+        )*
+    )
+    { return n; }
+}
+
+Nodo Multiplicativa() :
+{
+    Nodo n = new Nodo("Multiplicativa");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        h = Unaria() { n.agregar(h); }
+        (
+            (
+                t = <MULT> { n.agregar(t); }
+                |
+                t = <DIV> { n.agregar(t); }
+                |
+                t = <MOD> { n.agregar(t); }
+            )
+            h = Unaria() { n.agregar(h); }
+        )*
+    )
+    { return n; }
+}
+
+Nodo Unaria() :
+{
+    Nodo n = new Nodo("Unaria");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        (
+            t = <PLUS> { n.agregar(t); }
+            |
+            t = <MINUS> { n.agregar(t); }
+            |
+            t = <NOT> { n.agregar(t); }
+        )
+        h = Unaria() { n.agregar(h); }
+      |
+        h = Primaria() { n.agregar(h); }
+    )
+    { return n; }
+}
+
+Nodo Primaria() :
+{
+    Nodo n = new Nodo("Primaria");
+    Nodo h;
+    Token t;
+}
+{
+    (
+        h = Literal() { n.agregar(h); }
+      |
+        t = <LPAREN> { n.agregar(t); }
+        h = Expresion() { n.agregar(h); }
+        t = <RPAREN> { n.agregar(t); }
+      |
+        t = <IDENTIFICADOR> { n.agregar(t); }
+        (
+            h = Argumentos() { n.agregar(h); }
+        )?
+        (
+            h = Acceso() { n.agregar(h); }
+        )*
+    )
+    { return n; }
+}
+
+Nodo Literal() :
+{
+    Nodo n = new Nodo("Literal");
+    Token t;
+}
+{
+    (
+        t = <NUMERO> { n.agregar(t); }
+      |
+        t = <FLOTANTE> { n.agregar(t); }
+      |
+        t = <CADENA> { n.agregar(t); }
+      |
+        t = <TRUE> { n.agregar(t); }
+      |
+        t = <FALSE> { n.agregar(t); }
+    )
+    { return n; }
+}

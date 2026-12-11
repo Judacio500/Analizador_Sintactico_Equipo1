@@ -1,0 +1,3 @@
+layout L { int a[3][2]; Otro dato; }
+impl I for L { func f(int a[3], Otro b, string s, bool t, float x) Otro { return b; } }
+string s = "áé";

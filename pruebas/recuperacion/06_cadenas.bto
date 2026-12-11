@@ -1,0 +1,4 @@
+string a = "sin cierre
+int b = 3;
+string c = "mal\q";
+arena Final;
